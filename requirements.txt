@@ -21,7 +21,7 @@ altair==6.3.0
     # via streamlit
 annotated-types==0.8.0
     # via pydantic
-anthropic==2.14.0
+anthropic==2.16.0
     # via pinionai
 anyio==4.16.0
     # via
@@ -46,7 +46,7 @@ attrs==26.1.0
     #   referencing
 azure-core==1.41.0
     # via msrest
-bcrypt==5.0.0
+bcrypt==5.1.0
     # via paramiko
 beartype==0.23.1
     # via
@@ -74,13 +74,13 @@ botframework-connector==4.17.1
     #   botframework-streaming
 botframework-streaming==4.17.1
     # via botbuilder-core
-boto3==1.44.12
+boto3==1.44.17
     # via pinionai
-botocore==1.44.12
+botocore==1.44.17
     # via
     #   boto3
     #   s3transfer
-cachetools==8.0.3
+cachetools==8.0.5
     # via py-key-value-aio
 caio==0.12.10
     # via aiofile
@@ -110,7 +110,7 @@ cryptography==50.0.2
     #   pinionai
     #   pyjwt
     #   sendgrid
-cyclopts==5.5.3
+cyclopts==5.6.0
     # via fastmcp-slim
 distro==1.9.0
     # via
@@ -196,7 +196,7 @@ griffelib==2.4.1
     # via fastmcp-slim
 grpc-google-iam-v1==0.14.6
     # via google-cloud-logging
-grpcio==1.85.4
+grpcio==1.86.0
     # via
     #   google-api-core
     #   google-cloud-appengine-logging
@@ -207,7 +207,7 @@ grpcio==1.85.4
     #   grpcio-status
     #   opentelemetry-exporter-otlp-proto-grpc
     #   pinionai
-grpcio-status==1.85.4
+grpcio-status==1.86.0
     # via google-api-core
 h11==0.16.0
     # via
@@ -220,7 +220,7 @@ hpack==4.2.0
     # via h2
 httpcore==1.0.9
     # via httpx
-httpcore2==2.16.2
+httpcore2==2.17.0
     # via httpx2
 httpx==0.29.0
     # via
@@ -228,7 +228,7 @@ httpx==0.29.0
     #   pinionai
     #   pinionai-chat
     #   telnyx
-httpx2==2.16.2
+httpx2==2.17.0
     # via
     #   anthropic
     #   fastmcp-slim
@@ -267,7 +267,7 @@ jmespath==1.1.0
     #   botocore
 joserfc==1.8.0
     # via fastmcp-slim
-jsonpath-ng==1.16.0
+jsonpath-ng==1.17.0
     # via pinionai
 jsonpath-python==1.1.6
     # via mistralai
@@ -304,7 +304,7 @@ mdurl==0.1.2
     # via markdown-it-py
 mini-racer==0.14.1
     # via pinionai
-mistralai==3.9.0
+mistralai==3.11.0
     # via pinionai
 msal==1.39.0
     # via botframework-connector
@@ -316,7 +316,7 @@ multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
-narwhals==2.29.0
+narwhals==2.30.0
     # via altair
 numpy==2.5.5
     # via
@@ -325,11 +325,11 @@ numpy==2.5.5
     #   streamlit
 oauthlib==4.0.1
     # via requests-oauthlib
-openai==3.60.0
+openai==3.62.2
     # via pinionai
 openapi-pydantic==0.6.0
     # via fastmcp-slim
-opentelemetry-api==1.45.2
+opentelemetry-api==1.45.3
     # via
     #   anthropic
     #   fastmcp-slim
@@ -343,34 +343,34 @@ opentelemetry-api==1.45.2
     #   opentelemetry-sdk
     #   opentelemetry-semantic-conventions
     #   pinionai
-opentelemetry-exporter-http-transport==0.66b2
+opentelemetry-exporter-http-transport==0.66b3
     # via opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp==1.45.2
+opentelemetry-exporter-otlp==1.45.3
     # via pinionai
-opentelemetry-exporter-otlp-common==0.66b2
+opentelemetry-exporter-otlp-common==0.66b3
     # via
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-common==1.45.2
+opentelemetry-exporter-otlp-proto-common==1.45.3
     # via
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-grpc==1.45.2
+opentelemetry-exporter-otlp-proto-grpc==1.45.3
     # via opentelemetry-exporter-otlp
-opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.3
     # via opentelemetry-exporter-otlp
-opentelemetry-proto==1.45.2
+opentelemetry-proto==1.45.3
     # via
     #   opentelemetry-exporter-otlp-proto-common
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-sdk==1.45.2
+opentelemetry-sdk==1.45.3
     # via
     #   opentelemetry-exporter-otlp-common
     #   opentelemetry-exporter-otlp-proto-grpc
     #   opentelemetry-exporter-otlp-proto-http
     #   pinionai
-opentelemetry-semantic-conventions==0.66b2
+opentelemetry-semantic-conventions==0.66b3
     # via
     #   mistralai
     #   opentelemetry-sdk
@@ -379,7 +379,7 @@ packaging==26.4
     #   altair
     #   fastmcp-slim
     #   streamlit
-pandas==3.1.1
+pandas==3.1.2
     # via
     #   pinionai
     #   streamlit
@@ -391,9 +391,9 @@ pillow==13.0.0
     # via
     #   pinionai-chat
     #   streamlit
-pinionai==0.5.9
+pinionai==0.6.0
     # via pinionai-chat
-platformdirs==4.14.8
+platformdirs==4.14.9
     # via fastmcp-slim
 propcache==0.5.4
     # via
@@ -499,7 +499,7 @@ pyyaml==6.0.4
     # via
     #   fastmcp-slim
     #   jsonschema-path
-rapidfuzz==3.14.6
+rapidfuzz==3.14.7
     # via levenshtein
 referencing==0.37.0
     # via
@@ -559,11 +559,11 @@ starlette==1.10.0
     #   mcp
     #   sse-starlette
     #   streamlit
-streamlit==1.67.0
+streamlit==1.68.0
     # via pinionai-chat
 streamlit-pdf==2.1.0
     # via streamlit
-telnyx==4.191.0
+telnyx==4.192.0
     # via pinionai
 tenacity==9.1.4
     # via google-genai
@@ -602,14 +602,14 @@ typing-inspection==0.4.5
     #   mistralai
     #   pydantic
     #   pydantic-settings
-uncalled-for==0.6.2
+uncalled-for==0.6.3
     # via fastmcp-slim
 urllib3==2.8.0
     # via
     #   botbuilder-schema
     #   botocore
     #   requests
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via
     #   fastmcp-slim
     #   mcp

@@ -276,7 +276,11 @@ if prompt := st.chat_input("Your message..."): # Placeholder, agentStart will be
         with st.chat_message("assistant", avatar=assistant_img):
             with st.spinner("Thinking..."):
                 full_ai_response_string, full_ai_file_type = run_coroutine_in_event_loop(
-                    client.process_user_input(prompt, sender="user")
+                    client.process_user_input(
+                        prompt,
+                        sender="user",
+                        url_params=dict(st.query_params),
+                    )
                 )
                 render_response(full_ai_response_string, full_ai_file_type)
             run_coroutine_in_event_loop(client.update_pinion_session())
@@ -286,7 +290,11 @@ if prompt := st.chat_input("Your message..."): # Placeholder, agentStart will be
                     with st.spinner("Thinking..."):
                         # Process the next_intent (user_input might be empty or the next_intent itself)
                         full_ai_response_string, full_ai_file_type = run_coroutine_in_event_loop(
-                            client.process_user_input(user_input="", sender="user")
+                            client.process_user_input(
+                                user_input="",
+                                sender="user",
+                                url_params=dict(st.query_params),
+                            )
                         )
                         render_response(full_ai_response_string, full_ai_file_type)
                     run_coroutine_in_event_loop(client.update_pinion_session())       

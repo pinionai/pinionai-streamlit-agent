@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from agent_selection import get_available_agents, merge_agent_capabilities, switch_agent_capabilities
 from chat_customer_history import render_customer_history
 from chat_rendering import render_response
+from chat_streaming import process_user_input_with_runtime_stream
 from pinionai import AsyncPinionAIClient
 from pinionai.exceptions import PinionAIConfigurationError
 from pinionai.file_type_detection import is_text_file_type
@@ -94,7 +95,7 @@ st.set_page_config(
     menu_items={
         'Get help': 'https://docs.pinionai.com/',
         'Report a bug': 'https://www.pinionai.com/contact',
-        'About': 'Use **[PinionAI](https://www.pinionai.com)** as your low-code, opinionated AI Agent Platform. Delivering controlled AI Agents that work seamlessly with existing business infrastructure, and targeting topics you desire, PinionAI performs actions, delivers information using all major models, and offers privacy and security built in. \n\n**PinionAI LLC**, All rights reserved. Version: `0.5.9`'
+        'About': 'Use **[PinionAI](https://www.pinionai.com)** as your low-code, opinionated AI Agent Platform. Delivering controlled AI Agents that work seamlessly with existing business infrastructure, and targeting topics you desire, PinionAI performs actions, delivers information using all major models, and offers privacy and security built in. \n\n**PinionAI LLC**, All rights reserved. Version: `0.5.4`'
     },
     layout="wide"
 )
@@ -571,6 +572,13 @@ with st.sidebar:
         help="Specify language code for inbound and outbound translation. Leave blank for default English core.",
     ).strip().lower()
     st.session_state.user_language = user_lang_input
+    st.divider()
+    streaming_enabled = st.toggle(
+        "Enable streaming responses",
+        value=True,
+        help="Show supported response deltas as they arrive. Turn off to use the standard completed-response route.",
+        key="chat_streaming_enabled",
+    )
 
 render_customer_history(client, run_coroutine_in_event_loop)
 
@@ -628,9 +636,32 @@ if input_text is not None:
     else: # AI AGENT MODE
         with st.chat_message("assistant", avatar=assistant_img):
             with st.spinner("Thinking..."):
-                full_ai_response_string, full_ai_file_type = run_coroutine_in_event_loop(
-                    client.process_user_input(input_text, sender="user", language=active_language)
-                )
+                if streaming_enabled:
+                    response_slot = st.empty()
+                    streamed_parts = []
+
+                    def render_delta(text):
+                        streamed_parts.append(text)
+                        response_slot.markdown("".join(streamed_parts))
+
+                    full_ai_response_string, full_ai_file_type = process_user_input_with_runtime_stream(
+                        client,
+                        input_text,
+                        active_language,
+                        run_coroutine_in_event_loop,
+                        render_delta,
+                        url_params=dict(st.query_params),
+                    )
+                    response_slot.empty()
+                else:
+                    full_ai_response_string, full_ai_file_type = run_coroutine_in_event_loop(
+                        client.process_user_input(
+                            input_text,
+                            sender="user",
+                            language=active_language,
+                            url_params=dict(st.query_params),
+                        )
+                    )
                 render_response(full_ai_response_string, full_ai_file_type)
             # The client's process_user_input method already adds the assistant's response to its chat_messages
             run_coroutine_in_event_loop(client.update_pinion_session())
@@ -654,10 +685,34 @@ if input_text is not None:
             while client.next_intent:
                 with st.chat_message("assistant", avatar=assistant_img):
                     with st.spinner("Thinking..."):
-                        # Process the next_intent (user_input might be empty or the next_intent itself)
-                        full_next_intent_response_string, full_next_intent_file_type = run_coroutine_in_event_loop(
-                            client.process_user_input(user_input="", sender="user", language=active_language)
-                        )
+                        if streaming_enabled:
+                            response_slot = st.empty()
+                            streamed_parts = []
+
+                            def render_next_delta(text):
+                                streamed_parts.append(text)
+                                response_slot.markdown("".join(streamed_parts))
+
+                            full_next_intent_response_string, full_next_intent_file_type = (
+                                process_user_input_with_runtime_stream(
+                                    client,
+                                    "",
+                                    active_language,
+                                    run_coroutine_in_event_loop,
+                                    render_next_delta,
+                                    url_params=dict(st.query_params),
+                                )
+                            )
+                            response_slot.empty()
+                        else:
+                            full_next_intent_response_string, full_next_intent_file_type = run_coroutine_in_event_loop(
+                                client.process_user_input(
+                                    user_input="",
+                                    sender="user",
+                                    language=active_language,
+                                    url_params=dict(st.query_params),
+                                )
+                            )
                         render_response(full_next_intent_response_string, full_next_intent_file_type)
                     run_coroutine_in_event_loop(client.update_pinion_session())
 

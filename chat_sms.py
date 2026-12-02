@@ -410,12 +410,26 @@ class SmsService:
         client = conversation.client
         replies: list[str] = []
         client.add_message_to_history("user", text)
-        response = await asyncio.wait_for(client.process_user_input(text, sender="user"), self.config.turn_timeout)
+        response = await asyncio.wait_for(
+            client.process_user_input(
+                text,
+                sender="user",
+                url_params=self.config.url_params,
+            ),
+            self.config.turn_timeout,
+        )
         replies.append(self._reply_text(response))
         hops = 0
         while client.next_intent and hops < MAX_NEXT_INTENTS:
             hops += 1
-            response = await asyncio.wait_for(client.process_user_input("", sender="user"), self.config.turn_timeout)
+            response = await asyncio.wait_for(
+                client.process_user_input(
+                    "",
+                    sender="user",
+                    url_params=self.config.url_params,
+                ),
+                self.config.turn_timeout,
+            )
             replies.append(self._reply_text(response))
         try:
             await client.update_pinion_session()
