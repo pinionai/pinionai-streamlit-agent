@@ -19,6 +19,7 @@ import getpass
 import os
 import threading
 import time
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -27,6 +28,7 @@ from agent_selection import (
     merge_agent_capabilities,
     resolve_agent,
 )
+from chat_streaming import process_user_input_with_runtime_stream
 from pinionai import AsyncPinionAIClient
 from pinionai.exceptions import PinionAIConfigurationError, PinionAIError
 from pinionai.file_type_detection import is_text_file_type
@@ -103,6 +105,42 @@ def print_agent_response(label, content, file_type):
         print(f"{label}{content}")
     else:
         print(f"{label}[{file_type} file response]")
+
+def process_cli_user_input(client, user_input, language, label, streaming, url_params=None):
+    if not streaming:
+        turn_kwargs: dict[str, Any] = {"sender": "user", "language": language}
+        if url_params is not None:
+            turn_kwargs["url_params"] = url_params
+        response, file_type = run_coroutine_in_event_loop(
+            client.process_user_input(user_input, **turn_kwargs)
+        )
+        print_agent_response(label, response, file_type)
+        return response, file_type
+
+    streamed_parts = []
+
+    def print_delta(text):
+        if not streamed_parts:
+            print(label, end="", flush=True)
+        streamed_parts.append(text)
+        print(text, end="", flush=True)
+
+    response, file_type = process_user_input_with_runtime_stream(
+        client,
+        user_input,
+        language,
+        run_coroutine_in_event_loop,
+        print_delta,
+        url_params=url_params,
+    )
+    streamed_text = "".join(streamed_parts)
+    if streamed_text and is_text_file_type(file_type) and streamed_text == response:
+        print()
+    else:
+        if streamed_text:
+            print()
+        print_agent_response(label, response, file_type)
+    return response, file_type
 
 def print_customer_sessions(sessions: list[dict]) -> None:
     if not sessions:
@@ -203,6 +241,13 @@ def main():
         default=None,
         help="Language code for translation (e.g. 'es', 'fr', 'de')."
     )
+    parser.add_argument(
+        "--no-streaming",
+        action="store_false",
+        dest="streaming",
+        help="Use the standard completed-response route instead of streaming supported response deltas.",
+    )
+    parser.set_defaults(streaming=True)
     # You might have other arguments, keep them here
     # parser.add_argument(...) 
     args = parser.parse_args()
@@ -632,18 +677,24 @@ def main():
         else:
             # AI flow
             try:
-                full_ai_response_string, full_ai_file_type = run_coroutine_in_event_loop(
-                    client.process_user_input(prompt, sender="user", language=cli_language)
+                full_ai_response_string, full_ai_file_type = process_cli_user_input(
+                    client,
+                    prompt,
+                    cli_language,
+                    "Agent: ",
+                    args.streaming,
+                    url_params=cli_url_params,
                 )
-                print_agent_response("Agent: ", full_ai_response_string, full_ai_file_type)
                 run_coroutine_in_event_loop(client.update_pinion_session())
 
                 while client.next_intent:
-                    follow_up_response, follow_up_file_type = run_coroutine_in_event_loop(
-                        client.process_user_input("", sender="user", language=cli_language)
-                    )
-                    print_agent_response(
-                        "Agent (follow-up): ", follow_up_response, follow_up_file_type
+                    follow_up_response, follow_up_file_type = process_cli_user_input(
+                        client,
+                        "",
+                        cli_language,
+                        "Agent (follow-up): ",
+                        args.streaming,
+                        url_params=cli_url_params,
                     )
                     run_coroutine_in_event_loop(client.update_pinion_session())
 

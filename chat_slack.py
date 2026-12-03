@@ -408,7 +408,10 @@ async def handle_message_events(event, say):
         
         # AI Processing
         response_text, response_file_type = await p_client.process_user_input(
-            text, sender="user", language=channel_lang
+            text,
+            sender="user",
+            language=channel_lang,
+            url_params=os.environ.get("URL_PARAMS") or os.environ.get("url_params"),
         )
         await send_agent_response(channel_id, say, response_text, response_file_type)
         await p_client.update_pinion_session()
@@ -416,7 +419,10 @@ async def handle_message_events(event, say):
         # Handle follow-up intents
         while p_client.next_intent:
             follow_up, follow_up_file_type = await p_client.process_user_input(
-                "", sender="user", language=channel_lang
+                "",
+                sender="user",
+                language=channel_lang,
+                url_params=os.environ.get("URL_PARAMS") or os.environ.get("url_params"),
             )
             await send_agent_response(channel_id, say, follow_up, follow_up_file_type)
             await p_client.update_pinion_session()

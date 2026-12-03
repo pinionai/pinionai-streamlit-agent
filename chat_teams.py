@@ -600,7 +600,10 @@ class PinionAIBot(ActivityHandler):
 
                 # AI Processing
                 response_text, response_file_type = await p_client.process_user_input(
-                    text, sender="user", language=conv_lang
+                    text,
+                    sender="user",
+                    language=conv_lang,
+                    url_params=os.environ.get("URL_PARAMS") or os.environ.get("url_params"),
                 )
                 await send_agent_response(turn_context, response_text, response_file_type)
                 await p_client.update_pinion_session()
@@ -608,7 +611,10 @@ class PinionAIBot(ActivityHandler):
                 # Handle follow-up intents
                 while p_client.next_intent:
                     follow_up, follow_up_file_type = await p_client.process_user_input(
-                        "", sender="user", language=conv_lang
+                        "",
+                        sender="user",
+                        language=conv_lang,
+                        url_params=os.environ.get("URL_PARAMS") or os.environ.get("url_params"),
                     )
                     await send_agent_response(turn_context, follow_up, follow_up_file_type)
                     await p_client.update_pinion_session()
