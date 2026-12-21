@@ -35,6 +35,7 @@ from agent_selection import (
     merge_agent_capabilities,
     resolve_agent,
 )
+from customer_session_gate import RESUME_NEEDS_A_TURN, resume_needs_a_turn
 from pinionai import AsyncPinionAIClient
 from pinionai.exceptions import PinionAIError
 from pinionai.file_type_detection import is_text_file_type
@@ -236,7 +237,7 @@ async def send_customer_portal_link(turn_context: TurnContext) -> None:
         )
         return
     await turn_context.send_activity(
-        f"Sign in securely in the customer portal to access session history: {portal_url}"
+        f"Sign in with your phone or email in the customer portal to access session history: {portal_url}"
     )
 
 class PinionAIBot(ActivityHandler):
@@ -425,6 +426,9 @@ class PinionAIBot(ActivityHandler):
                 await turn_context.send_activity("Resuming customer sessions is not supported by the current client library.")
                 return
             session_uid = text.split(maxsplit=1)[1].strip()
+            if resume_needs_a_turn(p_client, session_uid):
+                await turn_context.send_activity(RESUME_NEEDS_A_TURN)
+                return
             try:
                 # The API checks that the session belongs to this customer, however old it is.
                 resumed_client = await p_client.resume_customer_session(session_uid)

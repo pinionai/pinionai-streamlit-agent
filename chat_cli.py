@@ -28,6 +28,7 @@ from agent_selection import (
     merge_agent_capabilities,
     resolve_agent,
 )
+from customer_session_gate import RESUME_NEEDS_A_TURN, resume_needs_a_turn
 from chat_streaming import process_user_input_with_runtime_stream
 from pinionai import AsyncPinionAIClient
 from pinionai.exceptions import PinionAIConfigurationError, PinionAIError
@@ -413,9 +414,17 @@ def main():
                     if not hasattr(client, "request_customer_otp") or not hasattr(client, "verify_customer_otp"):
                         print("Phone authentication is not supported by the current client library.")
                         continue
-                    phone = input("Saved phone number: ").strip()
-                    challenge_id = run_coroutine_in_event_loop(client.request_customer_otp(phone))
-                    print("If the phone number is eligible, a verification code has been sent.")
+                    pathway = input("Sign in with phone or email [phone]: ").strip().lower()
+                    if pathway == "email":
+                        email = input("Saved email: ").strip()
+                        challenge_id = run_coroutine_in_event_loop(
+                            client.request_customer_otp("", email=email, channel="email")
+                        )
+                        print("If the email address is eligible, a verification code has been sent.")
+                    else:
+                        phone = input("Saved phone number: ").strip()
+                        challenge_id = run_coroutine_in_event_loop(client.request_customer_otp(phone))
+                        print("If the phone number is eligible, a verification code has been sent.")
                     code = getpass.getpass("Verification code: ").strip()
                     run_coroutine_in_event_loop(client.verify_customer_otp(challenge_id, code))
                 elif auth_type == "password":
@@ -450,10 +459,18 @@ def main():
                         print("Phone registration is not supported by the current client library.")
                         continue
                     phone = input("Phone number (+15551234567): ").strip()
+                    email = input("Email: ").strip()
                     first_name = input("First name: ").strip()
                     last_name = input("Last name: ").strip()
+                    pathway = input("Send code by phone or email [phone]: ").strip().lower()
                     challenge_id = run_coroutine_in_event_loop(
-                        client.register_customer_otp(phone, first_name=first_name, last_name=last_name)
+                        client.register_customer_otp(
+                            phone,
+                            first_name=first_name,
+                            last_name=last_name,
+                            email=email,
+                            channel="email" if pathway == "email" else "phone",
+                        )
                     )
                     print("Verification code has been sent.")
                     code = getpass.getpass("Verification code: ").strip()
@@ -500,6 +517,9 @@ def main():
                 print("Resuming customer sessions is not supported by the current client library.")
                 continue
             session_uid = prompt.strip().split(maxsplit=1)[1]
+            if resume_needs_a_turn(client, session_uid):
+                print(RESUME_NEEDS_A_TURN)
+                continue
             try:
                 # The API checks that the session belongs to this customer, however old it is.
                 resumed_client = run_coroutine_in_event_loop(client.resume_customer_session(session_uid))

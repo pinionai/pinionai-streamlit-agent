@@ -1,7 +1,8 @@
-"""Customer session history in the sidebar of the Streamlit chat apps (chat.py, chat_one_time_load.py).
+"""Customer session history in the sidebar of the Streamlit chat apps (chat.py, chat_one_time_load.py)
+and Studio Test Agent (navpages/1_Test_Agent.py).
 
 The agent's "Session Login" setting decides what is offered: nothing ("none"), a password sign-in with
-sign-up ("password"), or a texted code ("phone_otp"). Signed in, the customer can list, resume and sign out.
+sign-up ("password"), or a verification code ("phone_otp") sent by text or email. Signed in, the customer can list, resume and sign out.
 Every client method is looked up before it is used, so the apps also run on older pinionai releases.
 """
 from __future__ import annotations
@@ -11,6 +12,8 @@ from collections.abc import Callable, Coroutine
 from typing import Any
 
 import streamlit as st
+
+from customer_session_gate import RESUME_NEEDS_A_TURN, resume_needs_a_turn
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +79,7 @@ def _signed_in(client: Any, run: Runner) -> None:
     if sessions:
         by_uid = {session["uid"]: session for session in sessions}
         session_uid = st.selectbox(
-            "Previous session",
+            "Session",
             options=list(by_uid),
             format_func=lambda uid: f"{by_uid[uid].get('name') or 'Untitled session'} — {uid}",
             key="customer_session_uid",
@@ -84,7 +87,10 @@ def _signed_in(client: Any, run: Runner) -> None:
         selected = by_uid.get(session_uid) or {}
         if selected.get("summary"):
             st.caption(selected["summary"])
-        if st.button("Resume selected session", key="resume_customer_session"):
+        needs_a_turn = resume_needs_a_turn(client, session_uid)
+        if needs_a_turn:
+            st.caption(RESUME_NEEDS_A_TURN)
+        if st.button("Resume selected session", key="resume_customer_session", disabled=needs_a_turn) and not needs_a_turn:
             if not hasattr(client, "resume_customer_session"):
                 st.error("Resuming customer sessions is not supported by the current client library.")
             else:
@@ -152,6 +158,19 @@ def _password_sign_in(client: Any, run: Runner) -> None:
                     st.rerun()
 
 
+def _otp_pathway(label: str, key: str) -> str:
+    """Phone or email. The control stays selected, and a cleared choice means phone."""
+    choice = st.segmented_control(
+        label,
+        ["Phone", "Email"],
+        default="Phone",
+        required=True,
+        key=key,
+        width="stretch",
+    )
+    return "email" if choice == "Email" else "phone"
+
+
 def _phone_sign_in(client: Any, run: Runner) -> None:
     challenge_id = st.session_state.get("customer_otp_challenge_id")
     if challenge_id:
@@ -165,7 +184,7 @@ def _phone_sign_in(client: Any, run: Runner) -> None:
                     run(client.verify_customer_otp(challenge_id, code))
                 verified = True
             except Exception as e:
-                st.error(f"Could not verify phone sign-in: {e}")
+                st.error(f"Could not verify the code: {e}")
             if verified:
                 st.session_state.pop("customer_otp_challenge_id", None)
                 _finish_sign_in(client, run, "Signed in. This active conversation is now linked to your customer account.")
@@ -178,47 +197,73 @@ def _phone_sign_in(client: Any, run: Runner) -> None:
     can_sign_up = hasattr(client, "register_customer_otp")
     tabs = st.tabs(["Sign In", "Sign Up"]) if can_sign_up else [st.container()]
     with tabs[0]:
+        channel = _otp_pathway("Sign in with", "customer_otp_sign_in_channel")
         with st.form("customer_otp_request_form"):
-            phone = st.text_input("Saved phone number", placeholder="+15551234567")
+            if channel == "email":
+                destination = st.text_input("Saved email", placeholder="name@example.com", key="customer_otp_email")
+            else:
+                destination = st.text_input("Saved phone number", placeholder="+15551234567", key="customer_otp_phone")
             request_code = st.form_submit_button("Send verification code")
         if request_code:
             requested = None
             try:
                 with st.spinner("Requesting verification code..."):
-                    requested = run(client.request_customer_otp(phone))
+                    if channel == "email":
+                        requested = run(client.request_customer_otp("", email=destination, channel="email"))
+                    else:
+                        requested = run(client.request_customer_otp(destination))
             except Exception as e:
-                st.error(f"Could not request phone sign-in: {e}")
+                st.error(f"Could not request a verification code: {e}")
             if requested:
                 st.session_state.customer_otp_challenge_id = requested
-                _notice("info", "If the phone number is eligible, a verification code has been sent.")
+                if channel == "email":
+                    _notice("info", "If the email address is eligible, a verification code has been sent.")
+                else:
+                    _notice("info", "If the phone number is eligible, a verification code has been sent.")
                 st.rerun()
     if can_sign_up:
         with tabs[1]:
             with st.form("customer_otp_register_form"):
                 reg_phone = st.text_input("Phone number", placeholder="+15551234567", key="customer_otp_reg_phone")
+                reg_email = st.text_input("Email", placeholder="name@example.com", key="customer_otp_reg_email")
                 reg_first = st.text_input("First name", key="customer_otp_reg_first")
                 reg_last = st.text_input("Last name", key="customer_otp_reg_last")
-                register_code = st.form_submit_button("Sign up with phone")
+                reg_channel = _otp_pathway("Send code by", "customer_otp_register_channel")
+                register_code = st.form_submit_button("Sign up")
             if register_code:
-                requested = None
-                try:
-                    with st.spinner("Sending verification code..."):
-                        requested = run(client.register_customer_otp(reg_phone, first_name=reg_first, last_name=reg_last))
-                except Exception as e:
-                    st.error(f"Could not register phone: {e}")
-                if requested:
-                    st.session_state.customer_otp_challenge_id = requested
-                    _notice("info", "Verification code has been sent.")
-                    st.rerun()
+                if not str(reg_phone or "").strip() or not str(reg_email or "").strip():
+                    st.error("A phone number and an email address are required.")
+                else:
+                    requested = None
+                    try:
+                        with st.spinner("Sending verification code..."):
+                            requested = run(client.register_customer_otp(
+                                reg_phone,
+                                first_name=reg_first,
+                                last_name=reg_last,
+                                email=reg_email,
+                                channel=reg_channel,
+                            ))
+                    except Exception as e:
+                        st.error(f"Could not sign up: {e}")
+                    if requested:
+                        st.session_state.customer_otp_challenge_id = requested
+                        _notice("info", "Verification code has been sent.")
+                        st.rerun()
 
 
-def render_customer_history(client: Any, run: Runner) -> None:
-    """The sidebar's "Conversation history" section for the active client."""
+def render_customer_history(client: Any, run: Runner, *, parent: Any | None = None) -> None:
+    """The "Conversation history" section for the active client.
+
+    The chat apps omit ``parent`` and the section is added to the sidebar. Studio Test Agent
+    passes the sidebar container that sits above the page list.
+    """
     st.session_state.setdefault("customer_sessions", [])
     if st.session_state.pop("clear_customer_password", False):
         st.session_state["customer_password"] = ""
         st.session_state["customer_signup_password"] = ""
-    with st.sidebar:
+    target = st.sidebar if parent is None else parent
+    with target:
         st.subheader("Conversation history")
         _show_notices()
         if getattr(client, "_customer_access_token", None):

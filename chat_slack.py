@@ -151,7 +151,7 @@ async def customer_login_command(ack, body, respond):
         await respond("Customer history is not configured. Contact the workspace administrator.")
         return
     await respond(
-        f"Sign in securely in the customer portal to view and resume sessions: {portal_url}"
+        f"Sign in with your phone or email in the customer portal to view and resume sessions: {portal_url}"
     )
 
 @app.command("/end")
